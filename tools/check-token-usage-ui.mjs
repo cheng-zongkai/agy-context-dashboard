@@ -124,6 +124,17 @@ try {
       await expectText('cache-coverage','95');await expectText('cache-miss','—');
       await expectText('cache-read','40');await expectText('cache-write','5 toks');
       await expectText('cache-output','50');
+      if(inline){
+        const costVisible=()=>scope.locator('#cache-cost-row').isVisible();
+        assert.equal(await costVisible(),false,'No priced estimate keeps the cost row hidden');
+        const priced=sample([known]);priced.estimatedCost={totalUsd:1.234,hasPriced:true};speed=priced;
+        await expectText('cache-cost',lang==='en'?'$1.23 (Estimated)':'$1.23 (估算)');
+        assert.equal(await costVisible(),true);
+        await page.screenshot({path:join(output,`inline-${lang}-cost.png`)});
+        await expectTip('cache-cost-row',lang==='en'?'not an official invoice':'非官方账单');
+        const unpriced=sample([known]);unpriced.estimatedCost={totalUsd:null,hasPriced:false};speed=unpriced;
+        await page.waitForFunction(()=>document.getElementById('ag-pulse-status-bar').shadowRoot.getElementById('cache-cost-row').hidden);
+      }
       results.push({renderer:inline?'inline':'panel',language:lang,partial:true,continuedOutput:true,outputOnly:true,zero:true,independentHistory:true,legacyCoverage:true,corruptCounters:true,zeroInput:true,independentInput:true,cacheOnlyInput:true});
     }finally{await page.close();}
   }
