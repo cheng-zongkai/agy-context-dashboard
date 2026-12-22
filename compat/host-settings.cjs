@@ -27,6 +27,7 @@ module.exports = function createHostSettings({
   barVisualStyle,
   barGithub,
   turnFooter,
+  estimatedCost,
   sidebarDashboard,
   accountsTab,
   quotaFetch,
@@ -468,6 +469,7 @@ module.exports = function createHostSettings({
     if (barVisualStyle?.error) return t('barVisualStyleSaveFailed');
     if (barGithub?.error) return t('barGithubSaveFailed');
     if (turnFooter?.error) return t('turnFooterSaveFailed');
+    if (estimatedCost?.error) return t('estimatedCostSaveFailed');
     if (sidebarDashboard?.error) return t('sidebarDashboardSaveFailed');
     if (accountsTab?.error) return t('accountsTabSaveFailed');
     if (quotaFetch?.error) return t('quotaFetchSaveFailed');
@@ -539,6 +541,7 @@ module.exports = function createHostSettings({
     void autoExpandBlocks?.choose?.(false);
     void autoExpandKinds?.choose?.([...(language?.DEFAULT_AUTO_EXPAND_KINDS || ['hooks', 'work', 'tools', 'commands'])]);
     void turnFooter?.choose?.(true);
+    void estimatedCost?.choose?.(true);
     void sidebarDashboard?.choose?.(true);
     void quotaFetch?.choose?.(true);
     void liveSessions?.choose?.(true);
@@ -1936,6 +1939,7 @@ module.exports = function createHostSettings({
       barVisualStyle?.style,
       barGithub?.enabled,
       turnFooter?.enabled,
+      estimatedCost?.enabled,
       sidebarDashboard?.enabled,
       accountsTab?.enabled,
       quotaFetch?.enabled,
@@ -2573,6 +2577,26 @@ module.exports = function createHostSettings({
           active: turnFooter?.enabled !== false,
           failed: Boolean(turnFooter?.error && turnFooter?.enabled !== false),
           onClick: () => void turnFooter?.choose?.(true),
+        },
+      ])
+    );
+    addRow(
+      secBar,
+      t('estimatedCostToggle'),
+      segGroup(t('estimatedCostToggle'), [
+        {
+          label: t('estimatedCostOff'),
+          attrs: { 'data-estimated-cost-choice': 'false' },
+          active: estimatedCost?.enabled === false,
+          failed: Boolean(estimatedCost?.error && estimatedCost?.enabled === false),
+          onClick: () => void estimatedCost?.choose?.(false),
+        },
+        {
+          label: t('estimatedCostOn'),
+          attrs: { 'data-estimated-cost-choice': 'true' },
+          active: estimatedCost?.enabled !== false,
+          failed: Boolean(estimatedCost?.error && estimatedCost?.enabled !== false),
+          onClick: () => void estimatedCost?.choose?.(true),
         },
       ])
     );

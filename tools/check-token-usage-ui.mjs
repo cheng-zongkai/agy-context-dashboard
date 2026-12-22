@@ -20,8 +20,8 @@ const known=request('known',{apiProvider:'API_PROVIDER_GOOGLE_GEMINI',inputToken
 const missing=Array.from({length:253},(_,i)=>request(`old-${i}`,{outputTokens:i===0?'89749':'0'}));
 const sample=items=>trajectoryMetrics({trajectory:{cascadeId:id,generatorMetadata:items,steps:[]}});
 const partial=sample([known,...missing]);
-let language='en',speed=partial;
-const preferences=()=>({language,languageGuideDismissed:true,revision:1});
+let language='en',speed=partial,estimatedCostPref;
+const preferences=()=>({language,languageGuideDismissed:true,revision:1,...(typeof estimatedCostPref==='boolean'?{estimatedCost:estimatedCostPref}:{})});
 const metrics=()=>({connection:'live',groups:[],speed});
 const staticFiles={'/':'index.html','/app.js':'app.js','/styles.css':'styles.css','/format.mjs':'format.mjs'};
 const server=createServer(async(req,res)=>{
@@ -134,6 +134,16 @@ try {
         await expectTip('cache-cost-row',lang==='en'?'not an official invoice':'非官方账单');
         const unpriced=sample([known]);unpriced.estimatedCost={totalUsd:null,hasPriced:false};speed=unpriced;
         await page.waitForFunction(()=>document.getElementById('ag-pulse-status-bar').shadowRoot.getElementById('cache-cost-row').hidden);
+        speed=priced;
+        const off=await browser.newPage({viewport:{width:1100,height:900}});
+        try{
+          estimatedCostPref=false;
+          await off.goto(origin+'/fixture');
+          const offRoot=off.locator('#ag-pulse-status-bar');
+          await off.waitForFunction(()=>{const r=document.getElementById('ag-pulse-status-bar')?.shadowRoot;return r&&r.getElementById('cache-coverage')?.textContent!=='—';});
+          assert.equal(await offRoot.locator('#cache-cost-row').evaluate(el=>el.hidden),true,'Estimated cost toggle off keeps the cost row hidden even when a priced estimate exists');
+          assert.equal(await offRoot.locator('[data-estimated-cost-choice]').count(),0,'Settings are not mounted until opened');
+        }finally{estimatedCostPref=undefined;await off.close();}
       }
       results.push({renderer:inline?'inline':'panel',language:lang,partial:true,continuedOutput:true,outputOnly:true,zero:true,independentHistory:true,legacyCoverage:true,corruptCounters:true,zeroInput:true,independentInput:true,cacheOnlyInput:true});
     }finally{await page.close();}
