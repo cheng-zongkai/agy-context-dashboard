@@ -2165,7 +2165,7 @@ module.exports = function installAgPulseInlineWidget() {
       <div class="speed-foot" id="speed-foot"><span id="speed-basis-tag"></span><span id="samples">—</span></div>
     </section><section class="card" id="cache-card" role="region" data-i18n-aria="panelCache" aria-label="Token · Cache" hidden>
       <div class="heading cache-hero"><div class="cache-hero-main"><div class="hero-label">${svg('cache')}<span data-i18n="panelCache">Token · Cache</span></div><div class="cache-hero-value"><span class="cache-hero-total" id="cache-hero-total"><strong id="cache-coverage">—</strong><span class="speed-unit" id="cache-coverage-unit">toks</span></span><span class="rate-pill"><span class="rate-pill-label" data-i18n="cacheHitRateColon">${t('cacheHitRateColon')}</span><span id="cache-detail-rate">—</span></span></div></div><div class="cache-meter" aria-hidden="true"><i id="cache-seg-read"></i><i id="cache-seg-miss"></i><i id="cache-seg-out"></i></div></div>
-      <dl class="stats-grid cache-stats">${[['cacheRead','cache-read'],['cacheMiss','cache-miss'],['cacheOutput','cache-output']].map(([key,id])=>`<div id="${id}-cell"><dt data-i18n="${key}">${t(key)}</dt><dd><strong id="${id}">—</strong><span class="speed-unit" id="${id}-unit" hidden> toks</span></dd></div>`).join('')}<div id="cache-write-row" class="span-row" hidden><dt data-i18n="cacheWrite">${t('cacheWrite')}</dt><dd id="cache-write">—</dd></div><div class="span-row" id="task-own-row" hidden><dt data-i18n="taskOwn">${t('taskOwn')}</dt><dd id="task-own">—</dd></div><div class="span-row" id="task-subagents-row" hidden><dt id="task-subagents-label"></dt><dd id="task-subagents">—</dd></div></dl><p class="footnote" id="cache-note" hidden></p>
+      <dl class="stats-grid cache-stats">${[['cacheRead','cache-read'],['cacheMiss','cache-miss'],['cacheOutput','cache-output']].map(([key,id])=>`<div id="${id}-cell"><dt data-i18n="${key}">${t(key)}</dt><dd><strong id="${id}">—</strong><span class="speed-unit" id="${id}-unit" hidden> toks</span></dd></div>`).join('')}<div id="cache-write-row" class="span-row" hidden><dt data-i18n="cacheWrite">${t('cacheWrite')}</dt><dd id="cache-write">—</dd></div><div class="span-row" id="cache-cost-row" hidden><dt data-i18n="estimatedCostLabel">${t('estimatedCostLabel')}</dt><dd id="cache-cost">—</dd></div><div class="span-row" id="task-own-row" hidden><dt data-i18n="taskOwn">${t('taskOwn')}</dt><dd id="task-own">—</dd></div><div class="span-row" id="task-subagents-row" hidden><dt id="task-subagents-label"></dt><dd id="task-subagents">—</dd></div></dl><p class="footnote" id="cache-note" hidden></p>
       <details class="breakdown-details" id="orchestrator-breakdown" hidden><summary><span id="orch-phase-label"></span><strong class="breakdown-meta" id="orch-phase-meta"></strong></summary><div class="breakdown-body" id="orch-phase-body"></div></details>
       <details class="breakdown-details" id="orchestration-breakdown" hidden><summary><span id="orch-summary-label"></span><strong class="breakdown-meta" id="orch-summary-meta"></strong></summary><div class="breakdown-body" id="orch-body"></div></details>
     </section><section class="card quota-card" id="quota-card" role="region" data-i18n-aria="quotaRingTitle" hidden>
@@ -3208,6 +3208,16 @@ module.exports = function installAgPulseInlineWidget() {
     style($('cache-seg-miss'),'width',meterSum?`${(missVal/meterSum)*100}%`:'0%');
     style($('cache-seg-out'),'width',meterSum?`${(outVal/meterSum)*100}%`:'0%');
     hidden($('cache-write-row'),!(tokens?.cacheWriteTokens>0));
+    {
+      const costOf=value=>value&&value.hasPriced&&typeof value.totalUsd==='number'&&Number.isFinite(value.totalUsd)&&value.totalUsd>=0?value:null;
+      const taskCost=costOf(taskUsage?.estimatedCost),ownCost=costOf(speed?.estimatedCost),cost=taskCost||ownCost;
+      const usd=n=>n>0&&n<0.01?'<$0.01':n>=100?`$${n.toFixed(0)}`:`$${n.toFixed(2)}`;
+      hidden($('cache-cost-row'),!cost);
+      if(cost){
+        text('cache-cost',`${usd(cost.totalUsd)} (${t('estimatedBadge')})`);
+        attribute($('cache-cost-row'),'title',taskCost&&ownCost&&taskUsage?.subagents>0?`${t('estimatedCostTitle')} · ${t('taskOwn')}: ${usd(ownCost.totalUsd)} / ${usd(taskCost.totalUsd)}`:t('estimatedCostTitle'));
+      }else attribute($('cache-cost-row'),'title',null);
+    }
     hidden($('task-own-row'),!taskUsage);hidden($('task-subagents-row'),!taskUsage);
     text('task-subagents-label',taskUsage?t(taskUsage.isSwarm?'taskSwarm':'taskSubagents',{n:count(taskUsage.subagents)}):'');
     for(const [field,id,rowId]of[['ownTokens','task-own','task-own-row'],['subagentTokens','task-subagents','task-subagents-row']]){
